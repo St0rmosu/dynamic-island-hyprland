@@ -1,0 +1,74 @@
+# Maintainer: St0rmosu <rccialrnzo605@gmail.com>
+pkgname=dynamic-island-hyprland-git
+pkgver=1.0.0.r0.g0000000
+pkgrel=1
+pkgdesc="Fluid iOS/macOS-style Dynamic Island, Control Center, Theme Switcher & Lockscreen for Hyprland (Quickshell)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/St0rmosu/dynamic-island-hyprland"
+license=('MIT')
+depends=(
+  'quickshell'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-5compat'
+  'systemd-libs'
+  'python'
+  'jq'
+  'pipewire'
+  'wireplumber'
+)
+makedepends=(
+  'git'
+  'cmake'
+  'ninja'
+  'gcc'
+)
+optdepends=(
+  'hyprland: Hyprland Wayland compositor integration'
+  'awww: animated wallpaper transitions'
+  'grim: screenshot capture support'
+  'slurp: region screenshot selection'
+  'wl-clipboard: clipboard history support'
+  'cliphist: clipboard history backend'
+  'playerctl: media control fallback'
+  'brightnessctl: backlight control'
+)
+provides=('dynamic-island-hyprland')
+conflicts=('dynamic-island-hyprland')
+source=("${pkgname}::git+https://github.com/St0rmosu/dynamic-island-hyprland.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "${srcdir}/${pkgname}"
+  printf "1.0.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -B "${srcdir}/build" -S "${srcdir}/${pkgname}" \
+    -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib
+  cmake --build "${srcdir}/build"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+
+  cd "${srcdir}/${pkgname}"
+
+  # Install Quickshell QML application & assets to /usr/share/quickshell/dynamic-island
+  install -dm755 "${pkgdir}/usr/share/quickshell/dynamic-island"
+  install -Dm644 shell.qml "${pkgdir}/usr/share/quickshell/dynamic-island/shell.qml"
+  install -Dm644 DynamicIslandWindow.qml "${pkgdir}/usr/share/quickshell/dynamic-island/DynamicIslandWindow.qml"
+  cp -a qml "${pkgdir}/usr/share/quickshell/dynamic-island/"
+  cp -a scripts "${pkgdir}/usr/share/quickshell/dynamic-island/"
+  [ -d assets ] && cp -a assets "${pkgdir}/usr/share/quickshell/dynamic-island/"
+  [ -d lock ] && cp -a lock "${pkgdir}/usr/share/quickshell/dynamic-island/"
+
+  # Install CLI launcher to /usr/bin/dynamic-island
+  install -Dm755 scripts/dynamic-island "${pkgdir}/usr/bin/dynamic-island"
+
+  # Install license
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
