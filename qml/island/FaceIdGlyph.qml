@@ -340,7 +340,7 @@ Item {
             if (root.gyroAlpha > 0.0) {
                 ctx.save();
                 ctx.globalAlpha = root.gyroAlpha;
-                ctx.shadowColor = Qt.rgba(0.19, 0.82, 0.35, 0.35);
+                ctx.shadowColor = Qt.rgba(root.successColor.r, root.successColor.g, root.successColor.b, 0.35);
                 ctx.shadowBlur = 4 * scale;
                 ctx.lineWidth = 2.6 * scale;
                 ctx.strokeStyle = root.successColor;
@@ -389,7 +389,7 @@ Item {
                 ctx.globalAlpha = root.circleAlpha;
 
                 // Circular Outline with gentle Apple glow
-                ctx.shadowColor = Qt.rgba(0.19, 0.82, 0.35, 0.45);
+                ctx.shadowColor = Qt.rgba(root.successColor.r, root.successColor.g, root.successColor.b, 0.45);
                 ctx.shadowBlur = 6 * scale;
                 ctx.lineWidth = 2.8 * scale;
                 ctx.strokeStyle = root.successColor;

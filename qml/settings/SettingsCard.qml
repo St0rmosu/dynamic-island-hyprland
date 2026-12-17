@@ -8,10 +8,10 @@ Rectangle {
 
     width: parent ? parent.width : 500
     implicitHeight: contentColumn.implicitHeight + 28
-    radius: 14
-    color: Qt.rgba(255, 255, 255, 0.045)
+    radius: 16
+    color: Qt.rgba(255, 255, 255, 0.035)
     border.width: 1
-    border.color: Qt.rgba(255, 255, 255, 0.08)
+    border.color: Qt.rgba(255, 255, 255, 0.075)
     antialiasing: true
 
     Column {

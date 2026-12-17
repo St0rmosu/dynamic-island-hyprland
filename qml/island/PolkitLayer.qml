@@ -297,12 +297,13 @@ FocusScope {
         id: faceIdIcon
         size: 42
         z: 5
-        visible: root.activeAuthMode === "face"
+        visible: root.activeAuthMode === "face" || (root.activeAuthMode === "password" && root.isSuccess)
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.isSuccess ? Math.round(parent.height / 2 - height / 2) : 10
         glyphColor: "#ffffff"
         bracketColor: root.accentColor
-        stateMode: root.activeAuthMode === "face" ? root.faceIdMode : "idle"
+        successColor: root.accentColor
+        stateMode: (root.activeAuthMode === "face" || (root.activeAuthMode === "password" && root.isSuccess)) ? root.faceIdMode : "idle"
 
         Behavior on y {
             NumberAnimation {

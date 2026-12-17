@@ -21,6 +21,10 @@ FocusScope {
     property color dimColor: "#8e8e93"
     property color surfaceColor: "#17181c"
     property color bgColor: "#0e0f12"
+    property color panelBgColor: Qt.rgba(0, 0, 0, 0.94)
+    property real pillWidth: 280
+    property real pillHeight: 58
+    property real gridGap: 12
     property string query: ""
     property var allApplications: []
     property var filteredApplications: []
@@ -367,59 +371,59 @@ FocusScope {
     Item {
         anchors.fill: parent
 
-        // Barra di ricerca fluttuante (livello z: 10 superiore alla griglia)
+        // 1. Pillola di ricerca in alto (incastonata direttamente nella Dynamic Island, senza ponte)
         Item {
             id: searchBarContainer
             z: 10
             anchors.top: parent.top
-            anchors.topMargin: 16
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(500, parent.width - 40)
-            height: 44
+            width: root.pillWidth
+            height: root.pillHeight
 
             Rectangle {
                 id: searchField
                 anchors.fill: parent
-                radius: 16
-                color: searchInput.activeFocus ? Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.95) : Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, 0.65)
+                radius: height / 2
+                color: "transparent"
                 border.width: 1
-                border.color: searchInput.activeFocus ? root.accentColor : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.15)
+                border.color: searchInput.activeFocus
+                    ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.52)
+                    : Qt.rgba(1, 1, 1, 0.10)
 
-                Behavior on color { ColorAnimation { duration: 140 } }
-                Behavior on border.color { ColorAnimation { duration: 140 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: 16
+                    anchors.leftMargin: 22
                     anchors.verticalCenter: parent.verticalCenter
                     text: "\uf002"
-                    color: searchInput.activeFocus ? root.textColor : root.dimColor
+                    color: searchInput.activeFocus ? root.accentColor : root.dimColor
                     font.family: root.iconFontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: 16
                 }
 
                 Text {
                     anchors.left: searchInput.left
                     anchors.verticalCenter: searchInput.verticalCenter
-                    text: I18n.tr("Cerca applicazione...")
-                    color: root.dimColor
+                    text: I18n.tr("Cerca...")
+                    color: Qt.rgba(1, 1, 1, 0.36)
                     font.family: root.textFontFamily
-                    font.pixelSize: 15
-                    visible: searchInput.text === "" && !searchInput.activeFocus
+                    font.pixelSize: 16
+                    visible: searchInput.text === ""
                 }
 
                 TextInput {
                     id: searchInput
                     anchors.left: parent.left
-                    anchors.leftMargin: 45
+                    anchors.leftMargin: 48
                     anchors.right: parent.right
-                    anchors.rightMargin: root.query === "" ? 16 : 42
+                    anchors.rightMargin: root.query === "" ? 22 : 48
                     anchors.verticalCenter: parent.verticalCenter
                     color: root.textColor
                     selectionColor: root.accentColor
                     selectedTextColor: "#ffffff"
                     font.family: root.textFontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: 16
                     clip: true
                     selectByMouse: true
                     text: ""
@@ -463,12 +467,12 @@ FocusScope {
 
                 Rectangle {
                     anchors.right: parent.right
-                    anchors.rightMargin: 11
+                    anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.query !== ""
-                    width: 24
-                    height: 24
-                    radius: 12
+                    width: 22
+                    height: 22
+                    radius: 11
                     color: clearSearchArea.containsMouse ? "#34353b" : "#24252a"
 
                     Text {
@@ -499,18 +503,38 @@ FocusScope {
             }
         }
 
+        // 2. Pannello griglia app staccato pulito sotto la pillola di ricerca (senza ponte)
+        Rectangle {
+            id: gridPanel
+
+            anchors.top: searchBarContainer.bottom
+            anchors.topMargin: root.gridGap
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            radius: 28
+            color: root.panelBgColor
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+            clip: true
+            scale: root.showCondition ? 1.0 : 0.96
+            transformOrigin: Item.Top
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 240
+                    easing.type: Easing.OutQuint
+                }
+            }
+
         GridView {
             id: appGrid
             z: 1
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
+            anchors.fill: parent
             anchors.leftMargin: 20
             anchors.rightMargin: 20
             anchors.bottomMargin: 14
-            anchors.topMargin: 0
-            topMargin: 72
+            topMargin: 16
             model: root.filteredApplications
             cellWidth: Math.floor(width / 5)
             cellHeight: 114
@@ -649,13 +673,13 @@ FocusScope {
 
             Text {
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: 36
                 visible: root.visibleApplicationCount === 0
                 text: root.query === "" ? I18n.tr("Nessuna applicazione trovata") : (I18n.tr("Nessuna applicazione trovata per") + " “" + root.query + "”")
                 color: root.dimColor
                 font.family: root.textFontFamily
                 font.pixelSize: 13
             }
+        }
         }
     }
 }

@@ -25,7 +25,11 @@ FocusScope {
     property string transitionPosition: nonEmptyString(userConfig.wallpaperTransitionPosition, "center")
     property string transitionBezier: nonEmptyString(userConfig.wallpaperTransitionBezier, ".54,0,.34,.99")
     property string transitionWave: nonEmptyString(userConfig.wallpaperTransitionWave, "20,20")
+    readonly property string activeTheme: (dynamicConfig && dynamicConfig.activeTheme && dynamicConfig.activeTheme !== "") ? dynamicConfig.activeTheme : "all"
     property string wallpaperDir: {
+        if (activeTheme !== "all")
+            return root.homeDir + "/.config/dynamic-island/themes/" + activeTheme;
+
         if (dynamicConfig && dynamicConfig.wallpaperLibrary && dynamicConfig.wallpaperLibrary !== "")
             return dynamicConfig.wallpaperLibrary;
 
@@ -33,6 +37,11 @@ FocusScope {
             return userConfig.wallpaperLibraryPath;
 
         return root.homeDir + "/Sfondi";
+    }
+    onWallpaperDirChanged: {
+        wallpapersLoaded = false;
+        if (showCondition)
+            startScan();
     }
     property int thumbnailWidth: 640
     property int thumbnailHeight: 360
@@ -56,30 +65,37 @@ FocusScope {
     property string inFlightThumbnailCachePath: ""
     readonly property string effectiveActiveWallpaper: latestAppliedWallpaper !== "" ? latestAppliedWallpaper : activeWallpaper
     readonly property string cacheRoot: localPath(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation)) + "/quickshell/dynamic_island/wallpaper-picker"
-    readonly property string scanScript: "import hashlib,json,os,sys\n" + "cache_dir=sys.argv[1]\n" + "wallpaper_dir=os.path.expanduser(sys.argv[2])\n" + "tw,th,quality=sys.argv[3],sys.argv[4],sys.argv[5]\n" + "exts={'.jpg','.jpeg','.png','.webp','.gif','.avif','.tiff','.bmp'}\n" + "index_path=os.path.join(cache_dir,'wallpapers.json')\n" + "os.makedirs(cache_dir,exist_ok=True)\n" + "def thumb_path(path,st):\n" + "    key='{}|{}|{}|{}x{}|q{}'.format(path,st.st_mtime_ns,st.st_size,tw,th,quality)\n" + "    return os.path.join(cache_dir,'wallpaper-'+hashlib.sha1(key.encode('utf-8','surrogateescape')).hexdigest()[:24]+'.jpg')\n" + "def record(path):\n" + "    st=os.stat(path)\n" + "    cache_path=thumb_path(path,st)\n" + "    return {'filePath':path,'fileName':os.path.basename(path),'cachePath':cache_path,'cacheAvailable':os.path.isfile(cache_path),'mtime':st.st_mtime_ns,'size':st.st_size}\n" + "def emit(phase,records):\n" + "    for rec in records:\n" + "        rec=dict(rec)\n" + "        rec['phase']=phase\n" + "        print(json.dumps(rec,separators=(',',':')),flush=True)\n" + "def valid_path(path):\n" + "    return os.path.splitext(path)[1].lower() in exts and os.path.isfile(path)\n" + "cached=[]\n" + "try:\n" + "    with open(index_path,'r',encoding='utf-8') as f:\n" + "        for item in json.load(f):\n" + "            path=item.get('filePath','')\n" + "            if valid_path(path):\n" + "                cached.append(record(path))\n" + "except Exception:\n" + "    pass\n" + "emit('index',cached)\n" + "fresh=[]\n" + "if os.path.isdir(wallpaper_dir):\n" + "    for entry in sorted(os.scandir(wallpaper_dir),key=lambda e:e.name.lower()):\n" + "        if entry.is_file() and os.path.splitext(entry.name)[1].lower() in exts:\n" + "            try:\n" + "                fresh.append(record(entry.path))\n" + "            except OSError:\n" + "                pass\n" + "emit('scan',fresh)\n" + "try:\n" + "    tmp=index_path+'.tmp'\n" + "    with open(tmp,'w',encoding='utf-8') as f:\n" + "        json.dump(fresh,f,separators=(',',':'))\n" + "    os.replace(tmp,index_path)\n" + "except Exception:\n" + "    pass\n"
+    readonly property string scanScript: "import hashlib,json,os,sys\n" + "cache_dir=sys.argv[1]\n" + "wallpaper_dir=os.path.expanduser(sys.argv[2])\n" + "tw,th,quality=sys.argv[3],sys.argv[4],sys.argv[5]\n" + "exts={'.jpg','.jpeg','.png','.webp','.gif','.avif','.tiff','.bmp'}\n" + "dir_hash=hashlib.sha1(wallpaper_dir.encode('utf-8','surrogateescape')).hexdigest()[:12]\n" + "index_path=os.path.join(cache_dir,'wallpapers-'+dir_hash+'.json')\n" + "os.makedirs(cache_dir,exist_ok=True)\n" + "def thumb_path(path,st):\n" + "    key='{}|{}|{}|{}x{}|q{}'.format(os.path.realpath(path),st.st_mtime_ns,st.st_size,tw,th,quality)\n" + "    return os.path.join(cache_dir,'wallpaper-'+hashlib.sha1(key.encode('utf-8','surrogateescape')).hexdigest()[:24]+'.jpg')\n" + "def record(path):\n" + "    st=os.stat(path)\n" + "    cache_path=thumb_path(path,st)\n" + "    return {'filePath':path,'fileName':os.path.basename(path),'cachePath':cache_path,'cacheAvailable':os.path.isfile(cache_path),'mtime':st.st_mtime_ns,'size':st.st_size}\n" + "def emit(phase,records):\n" + "    for rec in records:\n" + "        rec=dict(rec)\n" + "        rec['phase']=phase\n" + "        print(json.dumps(rec,separators=(',',':')),flush=True)\n" + "def valid_path(path):\n" + "    return os.path.splitext(path)[1].lower() in exts and os.path.isfile(path)\n" + "cached=[]\n" + "try:\n" + "    with open(index_path,'r',encoding='utf-8') as f:\n" + "        for item in json.load(f):\n" + "            path=item.get('filePath','')\n" + "            if valid_path(path):\n" + "                cached.append(record(path))\n" + "except Exception:\n" + "    pass\n" + "emit('index',cached)\n" + "fresh=[]\n" + "if os.path.isdir(wallpaper_dir):\n" + "    for entry in sorted(os.scandir(wallpaper_dir),key=lambda e:e.name.lower()):\n" + "        if entry.is_file() and os.path.splitext(entry.name)[1].lower() in exts:\n" + "            try:\n" + "                fresh.append(record(entry.path))\n" + "            except OSError:\n" + "                pass\n" + "emit('scan',fresh)\n" + "try:\n" + "    tmp=index_path+'.tmp'\n" + "    with open(tmp,'w',encoding='utf-8') as f:\n" + "        json.dump(fresh,f,separators=(',',':'))\n" + "    os.replace(tmp,index_path)\n" + "except Exception:\n" + "    pass\n"
     readonly property string applyScript: "import os,shutil,subprocess,sys\n" + "source,target,transition,step,duration,fps,angle,pos,bezier,wave,invert_y,pywal_enabled=sys.argv[1:13]\n" + "if not source:\n" + "    sys.exit(2)\n" + "applied=source\n" + "if target:\n" + "    target=os.path.expanduser(target)\n" + "    if os.path.realpath(source) != os.path.realpath(target):\n" + "        os.makedirs(os.path.dirname(target) or '.',exist_ok=True)\n" + "        shutil.copy2(source,target)\n" + "    applied=target\n" + "cmd=['awww','img',applied,'--transition-type',transition,'--transition-step',step,'--transition-duration',duration,'--transition-fps',fps,'--transition-angle',angle,'--transition-pos',pos,'--transition-bezier',bezier,'--transition-wave',wave]\n" + "if invert_y == 'true':\n" + "    cmd.append('--invert-y')\n" + "result=subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n" + "if result.returncode == 0 and pywal_enabled == 'true':\n" + "    if not shutil.which('wal'):\n" + "        print(\"Pywal is enabled, but the 'wal' command was not found in PATH.\",file=sys.stderr)\n" + "        sys.exit(127)\n" + "    result=subprocess.run(['wal','-n','-q','-i',source])\n" + "sys.exit(result.returncode)\n"
     readonly property var transitionTypes: ["none", "simple", "fade", "left", "right", "top", "bottom", "wipe", "wave", "grow", "center", "any", "outer", "random"]
     readonly property string configuredTransitionType: validTransitionType(userConfig.wallpaperTransitionType)
     readonly property real topPad: 14
-    readonly property real botPad: 8
-    readonly property real hPad: 12
+    readonly property real botPad: 10
+    readonly property real hPad: 18
     readonly property real headerH: 34
-    readonly property real headerGap: 6
-    readonly property real labelH: 22
-    readonly property real labelGap: 5
-    property real neckTargetWidth: 140
-    property real shoulderY: 48
-    property real cardTargetW: 1100
-    property real cardTargetH: 260
+    readonly property real headerGap: 8
+    readonly property real labelH: 20
+    readonly property real labelGap: 6
+    property real cardTargetW: width > 100 ? width : 1060
+    property real cardTargetH: height > 100 ? height : 268
     readonly property real slotW: (cardTargetW - hPad * 2) / 5
-    readonly property real cardW: Math.round(slotW * 1.15)
-    readonly property real cardH: Math.round(cardW * 0.58)
-    readonly property real spacing: slotW * 1.2
-    readonly property real sideScale: 0.78
-    readonly property real cardAreaH: cardTargetH - topPad - headerH - headerGap - botPad
+    readonly property real cardW: Math.round(slotW * 1.14)
+    readonly property real cardH: Math.round(cardW * 0.56)
+    readonly property real spacing: slotW * 1.18
+    readonly property real sideScale: 0.8
+    readonly property real cardAreaH: Math.max(120, cardTargetH - topPad - headerH - headerGap - botPad)
     readonly property real cardPathY: cardAreaH / 2
+    property int _wheelAccum: 0
+
+    function cleanDisplayName(fileName) {
+        if (!fileName)
+            return "";
+        const base = String(fileName).split("/").pop();
+        return base.replace(/\.[^.]+$/, "");
+    }
 
     signal closeRequested()
+    signal openThemesRequested()
     signal wallpaperApplied(string filePath)
     signal wallpaperApplySucceeded(string filePath)
 
@@ -523,19 +539,27 @@ FocusScope {
 
     }
 
-    // ── UI (Sileo Liquid Connector Shelf) ────────────────────────────────────
-    SileoBridgeConnector {
-        id: bridge
+    // ── UI (Clean Dynamic Island Morphing Gallery) ───────────────────────────
+    Item {
+        id: galleryRoot
 
         anchors.fill: parent
-        showCondition: root.showCondition
-        neckTargetWidth: root.neckTargetWidth
-        cardTargetW: root.cardTargetW
-        cardTargetH: root.cardTargetH
-        shoulderY: root.shoulderY
-        surfaceColor: Qt.rgba(0, 0, 0, 0.94)
-        outlineColor: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.25)
-        accentColor: root.accentColor
+        opacity: root.showCondition ? 1 : 0
+        scale: root.showCondition ? 1 : 0.96
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.showCondition ? 220 : 120
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: 240
+                easing.type: Easing.OutQuint
+            }
+        }
 
         Column {
             anchors.fill: parent
@@ -543,52 +567,172 @@ FocusScope {
             anchors.leftMargin: root.hPad
             anchors.rightMargin: root.hPad
             anchors.bottomMargin: root.botPad
-            spacing: 6
+            spacing: root.headerGap
 
-            // ── Search bar (collapsible) ──────────────────────────────────────
+            // ── Header Bar (Title + Active Info + Collapsible Search Pill) ────
             Item {
                 id: searchBar
 
                 property bool expanded: false
 
                 width: parent.width
-                height: 34
+                height: root.headerH
 
+                // Left: Gallery title, count badge & active wallpaper name
+                Row {
+                    id: headerLeftRow
+
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Rectangle {
+                        width: 26
+                        height: 26
+                        radius: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
+                        border.width: 1
+                        border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.35)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "\uf03e"
+                            font.family: root.iconFontFamily
+                            font.pixelSize: 11
+                            color: root.accentColor
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: I18n.tr("Sfondi")
+                        font.family: root.textFontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: "#f5f5f7"
+                    }
+
+                    Rectangle {
+                        visible: filteredWallpapers.count > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 19
+                        width: countLabel.implicitWidth + 12
+                        radius: 9.5
+                        color: Qt.rgba(1, 1, 1, 0.08)
+
+                        Text {
+                            id: countLabel
+
+                            anchors.centerIn: parent
+                            text: String(filteredWallpapers.count)
+                            font.family: root.textFontFamily
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            color: Qt.rgba(1, 1, 1, 0.65)
+                        }
+                    }
+
+                    // Active Theme chip (click to switch theme)
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 22
+                        width: themeChipRow.implicitWidth + 16
+                        radius: 11
+                        color: themeChipMouse.containsMouse
+                            ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22)
+                            : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.12)
+                        border.width: 1
+                        border.color: themeChipMouse.containsMouse
+                            ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.55)
+                            : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.28)
+
+                        Row {
+                            id: themeChipRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Rectangle {
+                                width: 6
+                                height: 6
+                                radius: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.accentColor
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.activeTheme === "all" ? I18n.tr("Tutti i temi") : root.activeTheme
+                                font.family: root.textFontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                                color: "#ffffff"
+                            }
+                        }
+
+                        MouseArea {
+                            id: themeChipMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openThemesRequested()
+                        }
+                    }
+
+                    Text {
+                        visible: root.effectiveActiveWallpaper !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "·  " + root.cleanDisplayName(root.effectiveActiveWallpaper)
+                        font.family: root.textFontFamily
+                        font.pixelSize: 11
+                        color: Qt.rgba(1, 1, 1, 0.42)
+                        elide: Text.ElideRight
+                        width: Math.min(implicitWidth, Math.max(0, searchBar.width - 490))
+                    }
+                }
+
+                // Right: Collapsible pill search bar
                 Rectangle {
                     id: searchBg
 
-                    width: searchBar.expanded ? parent.width : 34
-                    height: 34
+                    width: searchBar.expanded ? Math.min(250, parent.width - 180) : 32
+                    height: 32
                     anchors.right: parent.right
-                    radius: 10
-                    color: Qt.rgba(1, 1, 1, searchBar.expanded ? 0.06 : (iconMouse.containsMouse ? 0.1 : 0.06))
-                    border.width: searchInput.activeFocus ? 1 : 0
-                    border.color: "#60a5fa"
+                    anchors.verticalCenter: parent.verticalCenter
+                    radius: 16
+                    color: Qt.rgba(1, 1, 1, searchBar.expanded ? 0.08 : (iconMouse.containsMouse ? 0.12 : 0.06))
+                    border.width: 1
+                    border.color: searchInput.activeFocus ? root.accentColor : Qt.rgba(1, 1, 1, searchBar.expanded ? 0.12 : 0.06)
 
                     Behavior on width {
                         NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutCubic
+                            duration: 200
+                            easing.type: Easing.OutQuint
                         }
-
                     }
 
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: 140
+                        }
+                    }
                 }
 
                 Rectangle {
                     id: iconButton
 
-                    width: 34
-                    height: 34
+                    width: 32
+                    height: 32
                     anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
                     color: "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: "\uf002"
                         font.family: root.iconFontFamily
-                        font.pixelSize: 12
-                        color: Qt.rgba(1, 1, 1, searchBar.expanded ? 0.55 : 0.35)
+                        font.pixelSize: 11
+                        color: searchBar.expanded ? root.accentColor : Qt.rgba(1, 1, 1, iconMouse.containsMouse ? 0.85 : 0.5)
                     }
 
                     MouseArea {
@@ -600,7 +744,6 @@ FocusScope {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.focusSearch()
                     }
-
                 }
 
                 TextInput {
@@ -609,10 +752,11 @@ FocusScope {
                     visible: searchBar.expanded
                     anchors.left: searchBg.left
                     anchors.right: clearButton.visible ? clearButton.left : iconButton.left
-                    anchors.leftMargin: 10
+                    anchors.leftMargin: 12
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    color: "white"
+                    color: "#ffffff"
+                    selectionColor: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.4)
                     font.pixelSize: 12
                     font.family: root.textFontFamily
                     clip: true
@@ -621,7 +765,6 @@ FocusScope {
                     onActiveFocusChanged: {
                         if (!activeFocus && text === "")
                             searchBar.expanded = false;
-
                     }
                     Keys.onEscapePressed: {
                         if (text !== "")
@@ -636,7 +779,7 @@ FocusScope {
                     text: I18n.tr("Cerca sfondi...")
                     font.pixelSize: 12
                     font.family: root.textFontFamily
-                    color: Qt.rgba(1, 1, 1, 0.28)
+                    color: Qt.rgba(1, 1, 1, 0.34)
                     anchors.left: searchInput.left
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -648,9 +791,9 @@ FocusScope {
                     width: 20
                     height: 20
                     radius: 10
-                    color: clearMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                    color: clearMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
                     anchors.right: iconButton.left
-                    anchors.rightMargin: 4
+                    anchors.rightMargin: 2
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
@@ -658,7 +801,7 @@ FocusScope {
                         text: "\uf00d"
                         font.family: root.iconFontFamily
                         font.pixelSize: 10
-                        color: Qt.rgba(1, 1, 1, 0.5)
+                        color: Qt.rgba(1, 1, 1, 0.55)
                     }
 
                     MouseArea {
@@ -669,15 +812,33 @@ FocusScope {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: searchInput.text = ""
                     }
-
                 }
-
             }
 
             // ── Carousel ───────────────────────────────────────────────────────
             Item {
+                id: carouselContainer
+
                 width: parent.width
                 height: root.cardAreaH
+                clip: true
+
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: (event) => {
+                        let delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+                        if (delta === 0)
+                            return;
+                        root._wheelAccum += delta;
+                        if (Math.abs(root._wheelAccum) >= 60) {
+                            if (root._wheelAccum > 0)
+                                root.movePrevious();
+                            else
+                                root.moveNext();
+                            root._wheelAccum = 0;
+                        }
+                    }
+                }
 
                 // Empty state
                 Column {
@@ -689,8 +850,8 @@ FocusScope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: !root.wallpapersLoaded ? "Scanning…" : "\uf03e"
                         font.pixelSize: !root.wallpapersLoaded ? 12 : 26
-                        font.family: !root.textFontFamily ? root.textFontFamily : root.iconFontFamily
-                        color: Qt.rgba(1, 1, 1, 0.22)
+                        font.family: !root.wallpapersLoaded ? root.textFontFamily : root.iconFontFamily
+                        color: Qt.rgba(1, 1, 1, 0.25)
                     }
 
                     Text {
@@ -698,12 +859,11 @@ FocusScope {
                         visible: root.wallpapersLoaded && filteredWallpapers.count === 0
                         text: allWallpapers.count === 0 ? ("No wallpapers found\nin " + root.displayPath(root.wallpaperDir)) : ("No wallpapers match \"" + root.searchQuery + "\"")
                         horizontalAlignment: Text.AlignHCenter
-                        color: Qt.rgba(1, 1, 1, 0.22)
+                        color: Qt.rgba(1, 1, 1, 0.28)
                         font.pixelSize: 11
                         font.family: root.textFontFamily
                         lineHeight: 1.5
                     }
-
                 }
 
                 PathView {
@@ -719,7 +879,7 @@ FocusScope {
                     preferredHighlightBegin: 0.5
                     preferredHighlightEnd: 0.5
                     highlightRangeMode: PathView.StrictlyEnforceRange
-                    highlightMoveDuration: 200
+                    highlightMoveDuration: 220
 
                     path: Path {
                         startX: pathView.width / 2 - root.spacing * 2
@@ -729,7 +889,6 @@ FocusScope {
                             x: pathView.width / 2 + root.spacing * 2
                             y: root.cardPathY
                         }
-
                     }
 
                     delegate: Item {
@@ -737,12 +896,13 @@ FocusScope {
 
                         readonly property bool isCurrent: PathView.isCurrentItem
                         readonly property bool onPath: PathView.onPath
-                        property real sc: isCurrent ? 1 : onPath ? root.sideScale : 0
-                        property real op: isCurrent ? 1 : onPath ? 0.65 : 0
+                        readonly property bool isActiveWall: model.filePath === root.effectiveActiveWallpaper
+                        property real sc: isCurrent ? (cardMouse.containsMouse ? 1.03 : 1.0) : (onPath ? (cardMouse.containsMouse ? root.sideScale + 0.04 : root.sideScale) : 0)
+                        property real op: isCurrent ? 1 : (onPath ? (cardMouse.containsMouse ? 0.85 : 0.62) : 0)
 
                         width: root.cardW
                         height: root.cardH + root.labelGap + root.labelH
-                        z: isCurrent ? 3 : 1
+                        z: isCurrent ? 4 : (cardMouse.containsMouse ? 3 : 1)
 
                         Item {
                             id: inner
@@ -763,9 +923,9 @@ FocusScope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: root.cardW
                                 height: root.cardH
-                                radius: 14
-                                color: "#1a1a1a"
-                                antialiasing: false
+                                radius: 16
+                                color: "#161618"
+                                antialiasing: true
 
                                 Image {
                                     anchors.fill: parent
@@ -779,48 +939,96 @@ FocusScope {
 
                                     Rectangle {
                                         anchors.fill: parent
-                                        color: "#282828"
+                                        color: "#222226"
                                         opacity: parent.status === Image.Ready ? 0 : 1
 
                                         Behavior on opacity {
                                             NumberAnimation {
                                                 duration: 200
                                             }
-
                                         }
-
                                     }
-
                                 }
 
+                                // Subtle bottom vignette for depth
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: 28
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "transparent" }
+                                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.35) }
+                                    }
+                                }
+
+                                // Active wallpaper pill badge
+                                Rectangle {
+                                    visible: del.isActiveWall
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.topMargin: 8
+                                    anchors.rightMargin: 8
+                                    height: 20
+                                    width: activeBadgeRow.implicitWidth + 12
+                                    radius: 10
+                                    color: Qt.rgba(0, 0, 0, 0.72)
+                                    border.width: 1
+                                    border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.65)
+
+                                    Row {
+                                        id: activeBadgeRow
+
+                                        anchors.centerIn: parent
+                                        spacing: 4
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "\uf00c"
+                                            font.family: root.iconFontFamily
+                                            font.pixelSize: 9
+                                            color: root.accentColor
+                                        }
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: I18n.tr("Attivo")
+                                            font.family: root.textFontFamily
+                                            font.pixelSize: 9
+                                            font.weight: Font.DemiBold
+                                            color: "#ffffff"
+                                        }
+                                    }
+                                }
                             }
 
-                            // Border overlay
+                            // Crisp border overlay
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: root.cardW
                                 height: root.cardH
-                                radius: 14
+                                radius: 16
                                 color: "transparent"
-                                border.width: (model.filePath === root.effectiveActiveWallpaper) ? 2.5 : 0
-                                border.color: root.accentColor
+                                border.width: del.isActiveWall ? 2 : (del.isCurrent ? 1.5 : 1)
+                                border.color: del.isActiveWall ? root.accentColor : (del.isCurrent ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, cardMouse.containsMouse ? 0.2 : 0.08))
 
-                                Behavior on border.width {
-                                    NumberAnimation {
+                                Behavior on border.color {
+                                    ColorAnimation {
                                         duration: 150
                                     }
-
                                 }
-
                             }
 
-                            // Click area
+                            // Click & hover area
                             MouseArea {
+                                id: cardMouse
+
                                 anchors.top: parent.top
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: root.cardW
                                 height: root.cardH
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     pathView.currentIndex = index;
@@ -828,17 +1036,17 @@ FocusScope {
                                 }
                             }
 
-                            // Filename label
+                            // Clean filename label (extension stripped)
                             Text {
                                 anchors.top: thumb.bottom
                                 anchors.topMargin: root.labelGap
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: root.cardW - 4
-                                text: model.fileName
-                                color: del.isCurrent ? "white" : Qt.rgba(1, 1, 1, 0.5)
+                                width: root.cardW - 8
+                                text: root.cleanDisplayName(model.fileName)
+                                color: del.isActiveWall ? root.accentColor : (del.isCurrent ? "#ffffff" : Qt.rgba(1, 1, 1, 0.48))
                                 font.pixelSize: del.isCurrent ? 11 : 10
                                 font.family: root.textFontFamily
-                                font.weight: del.isCurrent ? Font.Medium : Font.Normal
+                                font.weight: (del.isCurrent || del.isActiveWall) ? Font.DemiBold : Font.Normal
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideMiddle
 
@@ -846,11 +1054,8 @@ FocusScope {
                                     ColorAnimation {
                                         duration: 150
                                     }
-
                                 }
-
                             }
-
                         }
 
                         Behavior on sc {
@@ -858,7 +1063,6 @@ FocusScope {
                                 duration: 200
                                 easing.type: Easing.OutCubic
                             }
-
                         }
 
                         Behavior on op {
@@ -866,17 +1070,76 @@ FocusScope {
                                 duration: 180
                                 easing.type: Easing.OutCubic
                             }
-
                         }
-
                     }
-
                 }
 
+                // Subtle Left/Right nav arrows
+                Rectangle {
+                    visible: filteredWallpapers.count > 1
+                    anchors.left: parent.left
+                    anchors.leftMargin: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: -10
+                    width: 28
+                    height: 28
+                    radius: 14
+                    z: 6
+                    color: prevArrowMouse.containsMouse ? Qt.rgba(0, 0, 0, 0.82) : Qt.rgba(0, 0, 0, 0.5)
+                    border.width: 1
+                    border.color: prevArrowMouse.containsMouse ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.5) : Qt.rgba(1, 1, 1, 0.12)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\uf053"
+                        font.family: root.iconFontFamily
+                        font.pixelSize: 10
+                        color: prevArrowMouse.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.7)
+                    }
+
+                    MouseArea {
+                        id: prevArrowMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.movePrevious()
+                    }
+                }
+
+                Rectangle {
+                    visible: filteredWallpapers.count > 1
+                    anchors.right: parent.right
+                    anchors.rightMargin: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: -10
+                    width: 28
+                    height: 28
+                    radius: 14
+                    z: 6
+                    color: nextArrowMouse.containsMouse ? Qt.rgba(0, 0, 0, 0.82) : Qt.rgba(0, 0, 0, 0.5)
+                    border.width: 1
+                    border.color: nextArrowMouse.containsMouse ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.5) : Qt.rgba(1, 1, 1, 0.12)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\uf054"
+                        font.family: root.iconFontFamily
+                        font.pixelSize: 10
+                        color: nextArrowMouse.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.7)
+                    }
+
+                    MouseArea {
+                        id: nextArrowMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.moveNext()
+                    }
+                }
             }
-
         }
-
     }
 
 }

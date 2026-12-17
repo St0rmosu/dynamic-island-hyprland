@@ -83,6 +83,7 @@ Item {
     property string customAccentColor: ""
     property string wallpaperPath: ""
     property string wallpaperLibrary: homeDir + "/Pictures/Wallpapers"
+    property string activeTheme: "all"
     property string wallpaperCustomCommand: homeDir + "/.config/quickshell/dynamic-island/scripts/apply-wallpaper.sh \"$1\""
     property string wallpaperTransition: "random"
     property string wallpaperTransitionType: "random"
@@ -351,6 +352,7 @@ Item {
                     root.wallpaperLibrary = wl;
                 }
             }
+            if (data.activeTheme !== undefined) root.activeTheme = String(data.activeTheme).trim();
             if (data.enableQuickshellWallpaper !== undefined) root.enableQuickshellWallpaper = Boolean(data.enableQuickshellWallpaper);
             if (data.wallpaperTransitionType !== undefined) {
                 root.wallpaperTransitionType = String(data.wallpaperTransitionType);
@@ -521,6 +523,7 @@ Item {
                 wallpaperPath: root.wallpaperPath,
                 wallpaperLibraryPath: root.wallpaperLibrary,
                 wallpaperLibrary: root.wallpaperLibrary,
+                activeTheme: root.activeTheme,
                 wallpaperCustomCommand: root.wallpaperCustomCommand,
                 wallpaperTransition: root.wallpaperTransitionType,
                 wallpaperTransitionType: root.wallpaperTransitionType,

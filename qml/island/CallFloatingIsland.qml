@@ -42,7 +42,7 @@ Rectangle {
     height: isExpanded ? expandedHeight : compactHeight
     radius: isExpanded ? 28 : compactHeight / 2
 
-    anchors.left: (headphonesFloatingIsland && headphonesFloatingIsland.visible)
+    anchors.left: (headphonesFloatingIsland && headphonesFloatingIsland.visible && headphonesFloatingIsland.opacity > 0.05)
         ? headphonesFloatingIsland.right
         : (targetCapsule ? targetCapsule.right : undefined)
     anchors.leftMargin: 7

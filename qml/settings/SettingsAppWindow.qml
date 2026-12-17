@@ -17,7 +17,7 @@ FloatingWindow {
     visible: false
 
     property var dynamicConfig: null
-    readonly property real windowCornerRadius: settingsWin.maximized ? 0 : 20
+    readonly property real windowCornerRadius: settingsWin.maximized ? 0 : 24
     readonly property color accentColor: (dynamicConfig && dynamicConfig.effectiveAccentColor) ? dynamicConfig.effectiveAccentColor : "#0a84ff"
     readonly property string iconFontFamily: (dynamicConfig && dynamicConfig.iconFontFamily !== "") ? dynamicConfig.iconFontFamily : "JetBrainsMono Nerd Font"
     readonly property string textFontFamily: (dynamicConfig && dynamicConfig.textFontFamily !== "") ? dynamicConfig.textFontFamily : "Google Sans Flex"
@@ -32,9 +32,9 @@ FloatingWindow {
         id: bgRect
         anchors.fill: parent
         radius: settingsWin.windowCornerRadius
-        color: "#0c0e14"
+        color: "#070709"
         border.width: settingsWin.maximized ? 0 : 1
-        border.color: Qt.rgba(255, 255, 255, 0.1)
+        border.color: Qt.rgba(255, 255, 255, 0.09)
         antialiasing: true
 
         SettingsAppLayer {

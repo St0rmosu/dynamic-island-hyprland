@@ -53,8 +53,8 @@ Rectangle {
 
     property var neighborPill: null
 
-    // Posizionamento speculare: ancorato a destra della capsula principale o del pill satellite vicino
-    anchors.left: (neighborPill && neighborPill.positionSide !== "left" && neighborPill.visible && neighborPill.opacity > 0.05) ? neighborPill.right : (targetCapsule ? targetCapsule.right : undefined)
+    // Posizionamento speculare: ancorato direttamente a destra della capsula principale
+    anchors.left: targetCapsule ? targetCapsule.right : undefined
     anchors.leftMargin: 7
     anchors.top: targetCapsule ? targetCapsule.top : undefined
 
@@ -104,9 +104,9 @@ Rectangle {
     readonly property bool isEarConnected: !forceHidden && ((nothingBtDevice && nothingBtDevice.connected)
         || Boolean(headphonesData && headphonesData.connected))
 
-    visible: isEarConnected && (!rootWindow || (!rootWindow.isScreenshotModeActive && !rootWindow.modalExpandedActive)) && opacity > 0.01
-    opacity: isEarConnected && (!rootWindow || (!rootWindow.isScreenshotModeActive && !rootWindow.modalExpandedActive)) ? (targetCapsule ? targetCapsule.opacity : 1.0) : 0.0
-    scale: isEarConnected && (!rootWindow || (!rootWindow.isScreenshotModeActive && !rootWindow.modalExpandedActive)) ? 1.0 : 0.82
+    visible: isEarConnected && (!rootWindow || !rootWindow.isScreenshotModeActive) && opacity > 0.01
+    opacity: isEarConnected && (!rootWindow || !rootWindow.isScreenshotModeActive) ? (targetCapsule ? targetCapsule.opacity : 1.0) : 0.0
+    scale: isEarConnected && (!rootWindow || !rootWindow.isScreenshotModeActive) ? 1.0 : 0.82
 
     clip: true
     color: "#000000"

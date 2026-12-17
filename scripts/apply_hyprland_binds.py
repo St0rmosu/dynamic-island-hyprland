@@ -23,6 +23,7 @@ ACTION_MAP = {
     "power": "power",
     "notifications": "notifications",
     "master-or-wallpaper": "master-or-wallpaper",
+    "themes": "themes",
     "apps": "apps",
     "files": "files",
     "clipboard": "clipboard"
@@ -133,6 +134,7 @@ def main():
             "power": lambda line: "togglePowerMenu" in line or "shell-dispatcher.sh power" in line,
             "notifications": lambda line: "toggleNotificationCenter" in line or "shell-dispatcher.sh notifications" in line,
             "master-or-wallpaper": lambda line: "toggleWallpaperPicker" in line or "shell-dispatcher.sh master-or-wallpaper" in line,
+            "themes": lambda line: "toggleThemePicker" in line or "shell-dispatcher.sh themes" in line,
             "apps": lambda line: "toggleApplicationLauncher" in line or "shell-dispatcher.sh apps" in line,
             "files": lambda line: "toggleFileShelf" in line or "shell-dispatcher.sh files" in line,
             "clipboard": lambda line: "toggleClipboard" in line or "shell-dispatcher.sh clipboard" in line

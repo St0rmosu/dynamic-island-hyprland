@@ -44,10 +44,15 @@ Rectangle {
     })
     // Dimensioni uniformi con il resto della barra e dell'isola (stessa altezza e curvatura dell'orologio)
     readonly property real compactHeight: rootWindow ? rootWindow.effectiveIslandHeight : (userConfig ? userConfig.islandHeight : 40)
-    readonly property real itemSize: Math.round(compactHeight * 0.7)
-    readonly property real itemSpacing: 5
-    readonly property real paddingH: 8
+    readonly property real itemSize: Math.round(compactHeight * 0.66)
+    readonly property real itemSpacing: 6
+    readonly property real paddingH: 9
+    readonly property real satelliteGap: 7
     property var musicPill: null
+    property var headphonesPill: null
+    property var callPill: null
+    property var timerPill: null
+    property var fileShelfPill: null
     property bool _switchingPositionSide: false
     readonly property bool overviewActive: rootWindow && (rootWindow.overviewVisible || rootWindow.overviewPhase !== "closed" || rootWindow.overviewContentVisible)
     readonly property bool isAutoHidden: rootWindow && rootWindow.autoHideEnabled && !rootWindow.autoHideTargetVisible
@@ -239,7 +244,7 @@ Rectangle {
         root._switchingPositionSide = true;
         switchPositionTimer.restart();
     }
-    // Posizionamento satellite a fianco dell'orologio (privo di conflitti di ancoraggio mutuo)
+    // Posizionamento satellite esterno: i pallini compatti restano vicini all'orologio, i workspace puliti all'esterno
     x: {
         if (!targetCapsule)
             return 0;
@@ -248,22 +253,31 @@ Rectangle {
         const capWidth = targetCapsule.width > 0 ? targetCapsule.width : (rootWindow ? rootWindow.effectiveIslandWidth : 140);
         const capX = targetCapsule.x > 0 ? targetCapsule.x : Math.round((screenW - capWidth) / 2);
         if (positionSide === "left") {
+            let leftEdge = capX;
             if (musicPill && musicPill.visible && musicPill.opacity > 0.05 && musicPill.x > 0)
-                return musicPill.x - width - 8;
-
-            return capX - width - 8;
+                leftEdge = Math.min(leftEdge, musicPill.x);
+            if (fileShelfPill && fileShelfPill.visible && fileShelfPill.opacity > 0.05 && fileShelfPill.x > 0)
+                leftEdge = Math.min(leftEdge, fileShelfPill.x);
+            return leftEdge - width - satelliteGap;
         } else {
-            return capX + capWidth + 8;
+            let rightEdge = capX + capWidth;
+            if (headphonesPill && headphonesPill.visible && headphonesPill.opacity > 0.05 && headphonesPill.width > 0)
+                rightEdge = Math.max(rightEdge, headphonesPill.x + headphonesPill.width);
+            if (callPill && callPill.visible && callPill.opacity > 0.05 && callPill.width > 0)
+                rightEdge = Math.max(rightEdge, callPill.x + callPill.width);
+            if (timerPill && timerPill.visible && timerPill.reveal > 0.05 && timerPill.width > 0)
+                rightEdge = Math.max(rightEdge, timerPill.x + timerPill.width);
+            return rightEdge + satelliteGap;
         }
     }
     y: targetCapsule ? targetCapsule.y : 0
     visible: isEnabled && isWindowReady && !overviewActive && !modalOrSnipping && opacity > 0.01
     opacity: isEnabled && isWindowReady && !overviewActive && !modalOrSnipping ? ((isAutoHidden && showOnAutoHide) ? 1 : (targetCapsule ? targetCapsule.opacity : 1)) : 0
-    scale: 1
+    scale: isEnabled && isWindowReady && !overviewActive && !modalOrSnipping ? 1 : 0.92
     clip: true
     color: Qt.rgba(0, 0, 0, (rootWindow ? rootWindow.effectiveIslandBackgroundOpacity : 92) / 100)
     border.width: 1
-    border.color: pillHoverArea.containsMouse ? root.accentColor : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22)
+    border.color: pillHoverArea.containsMouse ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.45) : "#141416"
     Component.onCompleted: {
         triggerRefresh();
     }
@@ -431,7 +445,7 @@ Rectangle {
                 width: root.itemSize + (nextOcc ? root.itemSpacing : 0)
                 height: root.itemSize
                 visible: isOcc
-                color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
+                color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.12)
                 topLeftRadius: prevOcc ? 0 : root.itemSize / 2
                 bottomLeftRadius: prevOcc ? 0 : root.itemSize / 2
                 topRightRadius: nextOcc ? 0 : root.itemSize / 2
@@ -445,10 +459,15 @@ Rectangle {
         Rectangle {
             id: activeBubble
 
+            readonly property var activeAppInfo: root.wsAppMap[root.currentWorkspace]
+            readonly property bool activeHasIcon: root.showAppIcons && Boolean(activeAppInfo && activeAppInfo.icon && activeAppInfo.icon !== "")
+
             width: root.itemSize
             height: root.itemSize
             radius: root.itemSize / 2
-            color: root.accentColor
+            color: activeHasIcon ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22) : root.accentColor
+            border.width: activeHasIcon ? 1.5 : 0
+            border.color: root.accentColor
             z: 2
             scale: {
                 const currentSlot = wsSlotsRepeater.itemAt(root.currentWorkspace - 1);
@@ -506,7 +525,7 @@ Rectangle {
                     id: slotAppIconFrame
 
                     anchors.centerIn: parent
-                    width: Math.round(root.itemSize * 0.82)
+                    width: Math.round(root.itemSize * 0.74)
                     height: width
                     radius: width / 2
                     color: "transparent"
@@ -539,7 +558,7 @@ Rectangle {
                     MultiEffect {
                         anchors.fill: slotAppIcon
                         source: slotAppIcon
-                        colorization: 0.5
+                        colorization: wsSlot.isActive ? 0.25 : 0.45
                         colorizationColor: root.accentColor
                         brightness: 0
                         visible: !slotAppIcon.loadError
@@ -565,10 +584,11 @@ Rectangle {
                     id: emptyDot
 
                     anchors.centerIn: parent
-                    width: Math.round(root.itemSize * 0.2)
+                    width: Math.round(root.itemSize * 0.22)
                     height: width
                     radius: width / 2
                     color: root.dimColor
+                    opacity: 0.55
                     visible: !wsSlot.isActive && !wsSlot.isOccupied
                 }
 

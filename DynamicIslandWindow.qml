@@ -62,7 +62,7 @@ PanelWindow {
     property bool screenshotImageLanded: false
     property bool screenshotCapturing: false
     readonly property bool isScreenshotModeActive: root.screenshotCapturing || root.screenshotSnippingActive || (islandContainer && islandContainer.islandState === "screenshot_editor")
-    readonly property bool modalExpandedActive: isScreenshotModeActive || (islandContainer && (islandContainer.islandState === "control_center" || islandContainer.islandState === "settings_app" || islandContainer.islandState === "power_menu" || islandContainer.islandState === "notification_center" || islandContainer.islandState === "wallpaper_picker" || islandContainer.islandState === "application_launcher" || islandContainer.islandState === "clipboard" || islandContainer.islandState === "file_shelf" || islandContainer.islandState === "screen_share_picker" || islandContainer.islandState === "expanded"))
+    readonly property bool modalExpandedActive: isScreenshotModeActive || (islandContainer && (islandContainer.islandState === "control_center" || islandContainer.islandState === "settings_app" || islandContainer.islandState === "power_menu" || islandContainer.islandState === "notification_center" || islandContainer.islandState === "wallpaper_picker" || islandContainer.islandState === "theme_picker" || islandContainer.islandState === "application_launcher" || islandContainer.islandState === "clipboard" || islandContainer.islandState === "file_shelf" || islandContainer.islandState === "screen_share_picker" || islandContainer.islandState === "expanded"))
     readonly property alias islandContainer: islandContainer
     readonly property alias hoverCollapseDelayTimer: hoverCollapseDelayTimer
     readonly property var userConfig: UserConfig
@@ -81,6 +81,9 @@ PanelWindow {
 
         if (islandContainer.islandState === "power_menu" || islandContainer.powerMenuLayerVisible || root.powerMenuRetracting)
             targetH = Math.max(targetH, 160);
+
+        if (islandContainer.islandState === "application_launcher" || islandContainer.applicationLauncherLayerVisible)
+            targetH = Math.max(targetH, 446);
 
         var h = Math.ceil(effectiveIslandTopMargin + targetH + shadowPad);
         if (islandContainer.islandState === "control_center" && trayFloatingIsland && trayFloatingIsland.visible) {
@@ -176,15 +179,14 @@ PanelWindow {
         var ext = 0;
         try {
             var musicActive = Boolean(musicFloatingIsland && musicFloatingIsland.visible && !musicFloatingIsland.isExpanded && musicFloatingIsland.opacity > 0.05);
-            if (musicActive) {
-                var mw = (Number(musicFloatingIsland.width) || 38) + 7;
-                ext = Math.max(ext, mw);
-            }
+            if (musicActive)
+                ext += (Number(musicFloatingIsland.width) || 38) + 7;
             var shelfActive = Boolean(fileShelfBubble && fileShelfBubble.visible && fileShelfBubble.opacity > 0.05);
-            if (shelfActive) {
-                var fw = (Number(fileShelfBubble.width) || 36) + 8;
-                ext = Math.max(ext, fw);
-            }
+            if (shelfActive)
+                ext += (Number(fileShelfBubble.width) || 36) + 7;
+            var wsLeftActive = Boolean(workspaceFloatingIsland && workspaceFloatingIsland.positionSide === "left" && workspaceFloatingIsland.visible && workspaceFloatingIsland.opacity > 0.05);
+            if (wsLeftActive)
+                ext += (Number(workspaceFloatingIsland.width) || 0) + 7;
         } catch (e) {
         }
         return ext;
@@ -197,19 +199,16 @@ PanelWindow {
         try {
             var hpActive = Boolean(headphonesFloatingIsland && headphonesFloatingIsland.visible && !headphonesFloatingIsland.isExpanded && headphonesFloatingIsland.opacity > 0.05);
             var callActive = Boolean(callFloatingIsland && callFloatingIsland.visible && !callFloatingIsland.isExpanded && callFloatingIsland.opacity > 0.05);
-            var hpW = hpActive ? (Number(headphonesFloatingIsland.width) || 38) : 0;
-            var callW = callActive ? (Number(callFloatingIsland.width) || 38) : 0;
-            if (hpActive && callActive)
-                ext = hpW + 7 + callW + 7;
-            else if (hpActive)
-                ext = hpW + 7;
-            else if (callActive)
-                ext = callW + 7;
             var timerActive = Boolean(timerBubble && timerBubble.visible && timerBubble.reveal > 0.05);
-            if (timerActive) {
-                var timerW = (Number(timerBubble.width) || 34) + 8;
-                ext = Math.max(ext, timerW);
-            }
+            var wsRightActive = Boolean(workspaceFloatingIsland && workspaceFloatingIsland.positionSide !== "left" && workspaceFloatingIsland.visible && workspaceFloatingIsland.opacity > 0.05);
+            if (hpActive)
+                ext += (Number(headphonesFloatingIsland.width) || 38) + 7;
+            if (callActive)
+                ext += (Number(callFloatingIsland.width) || 38) + 7;
+            if (timerActive)
+                ext += (Number(timerBubble.width) || 34) + 7;
+            if (wsRightActive)
+                ext += (Number(workspaceFloatingIsland.width) || 0) + 7;
         } catch (e) {
         }
         return ext;
@@ -447,12 +446,8 @@ PanelWindow {
     }
 
     function requestWallpaperPickerClose() {
-        if (root.wallpaperPickerRetracting)
-            return ;
-
-        root.wallpaperPickerRetracting = true;
+        root.wallpaperPickerRetracting = false;
         islandContainer.smartRestoreState();
-        wallpaperPickerRetractTimer.restart();
     }
 
     function requestNotificationClose() {
@@ -1107,6 +1102,14 @@ PanelWindow {
             islandContainer.showWallpaperPicker();
     }
 
+    function toggleThemePickerWindow() {
+        islandContainer.hoverExpandedActive = false;
+        if (islandContainer.islandState === "theme_picker")
+            islandContainer.smartRestoreState();
+        else
+            islandContainer.showThemePicker();
+    }
+
     function toggleApplicationLauncherWindow() {
         islandContainer.hoverExpandedActive = false;
         if (islandContainer.islandState === "application_launcher")
@@ -1286,6 +1289,13 @@ PanelWindow {
 
     }
 
+    function focusThemePicker() {
+        islandContainer.forceActiveFocus();
+        if (themePickerLoader.item && themePickerLoader.item.grabKeyboardFocus)
+            themePickerLoader.item.grabKeyboardFocus();
+
+    }
+
     function focusOverview() {
         islandContainer.forceActiveFocus();
         const view = islandContainer.overviewView;
@@ -1412,7 +1422,7 @@ PanelWindow {
         if (root.screenshotSnippingActive || islandContainer.screenshotEditorLayerVisible)
             return WlrKeyboardFocus.Exclusive;
 
-        if (islandContainer.polkitLayerVisible || islandContainer.screenSharePickerLayerVisible || islandContainer.controlCenterLayerVisible || islandContainer.powerMenuLayerVisible || islandContainer.wallpaperPickerLayerVisible || islandContainer.applicationLauncherLayerVisible || islandContainer.clipboardLayerVisible || islandContainer.settingsAppLayerVisible || islandContainer.focustimeLayerVisible)
+        if (islandContainer.polkitLayerVisible || islandContainer.screenSharePickerLayerVisible || islandContainer.controlCenterLayerVisible || islandContainer.powerMenuLayerVisible || islandContainer.wallpaperPickerLayerVisible || islandContainer.themePickerLayerVisible || islandContainer.applicationLauncherLayerVisible || islandContainer.clipboardLayerVisible || islandContainer.settingsAppLayerVisible || islandContainer.focustimeLayerVisible)
             return WlrKeyboardFocus.Exclusive;
 
         if (islandContainer.fileShelfLayerVisible)
@@ -2268,13 +2278,13 @@ PanelWindow {
         readonly property bool splitShowsText: islandState === "split" && osdProgress < 0 && osdCustomText !== ""
         readonly property bool splitShowsIconOnly: islandState === "split" && osdProgress < 0 && osdCustomText === ""
         readonly property bool splitUsesExtendedLayout: splitShowsProgress || splitShowsText
-        readonly property real splitCapsuleWidth: splitShowsProgress ? 248 : (splitShowsText ? 220 : root.effectiveIslandWidth)
+        readonly property real splitCapsuleWidth: splitShowsProgress ? 316 : (splitShowsText ? 220 : root.effectiveIslandWidth)
         readonly property bool canShowSideSwipe: false
         readonly property real rightSwipeProgress: Math.max(0, swipeTransitionProgress)
         readonly property var customLeftItems: systemState.customLeftItems
         readonly property bool hasCustomLeftItems: systemState.hasCustomLeftItems
-        readonly property bool customSwipeVisible: !root.overviewVisible && islandState !== "long_capsule" && islandState !== "split" && islandState !== "charging" && islandState !== "silent_ring" && islandState !== "notification" && islandState !== "screenshot_preview" && islandState !== "screenshot_snipping" && islandState !== "screenshot_editor" && islandState !== "reload" && islandState !== "discord_call" && !expandedLayerVisible && !bluetoothExpandedLayerVisible && !controlCenterLayerVisible && !notificationCenterLayerVisible && !wallpaperPickerLayerVisible && !applicationLauncherLayerVisible && !clipboardLayerVisible && !settingsAppLayerVisible && !fileShelfLayerVisible && !polkitLayerVisible && !screenSharePickerLayerVisible && !focustimeLayerVisible && hasCustomLeftItems && (capsuleMouseArea.sideSwipeInteractive ? swipeTransitionProgress < 0 : (islandState === "custom" || ((islandState === "normal" || islandState === "power_menu") && swipeTransitionProgress < 0)))
-        readonly property bool lyricsSwipeVisible: !root.overviewVisible && islandState !== "long_capsule" && islandState !== "split" && islandState !== "charging" && islandState !== "silent_ring" && islandState !== "screenshot_snipping" && islandState !== "screenshot_editor" && islandState !== "discord_call" && !expandedLayerVisible && !bluetoothExpandedLayerVisible && !controlCenterLayerVisible && !notificationCenterLayerVisible && !applicationLauncherLayerVisible && !clipboardLayerVisible && !settingsAppLayerVisible && !fileShelfLayerVisible && !polkitLayerVisible && !screenSharePickerLayerVisible && !focustimeLayerVisible && (capsuleMouseArea.sideSwipeInteractive ? swipeTransitionProgress >= 0 : (islandState === "lyrics" || ((islandState === "normal" || islandState === "power_menu" || islandState === "notification" || islandState === "screenshot_preview" || islandState === "reload" || islandState === "wallpaper_picker") && swipeTransitionProgress >= 0)))
+        readonly property bool customSwipeVisible: !root.overviewVisible && islandState !== "long_capsule" && islandState !== "split" && islandState !== "charging" && islandState !== "silent_ring" && islandState !== "notification" && islandState !== "screenshot_preview" && islandState !== "screenshot_snipping" && islandState !== "screenshot_editor" && islandState !== "reload" && islandState !== "discord_call" && !expandedLayerVisible && !bluetoothExpandedLayerVisible && !controlCenterLayerVisible && !notificationCenterLayerVisible && !wallpaperPickerLayerVisible && !themePickerLayerVisible && !applicationLauncherLayerVisible && !clipboardLayerVisible && !settingsAppLayerVisible && !fileShelfLayerVisible && !polkitLayerVisible && !screenSharePickerLayerVisible && !focustimeLayerVisible && hasCustomLeftItems && (capsuleMouseArea.sideSwipeInteractive ? swipeTransitionProgress < 0 : (islandState === "custom" || ((islandState === "normal" || islandState === "power_menu") && swipeTransitionProgress < 0)))
+        readonly property bool lyricsSwipeVisible: !root.overviewVisible && islandState !== "long_capsule" && islandState !== "split" && islandState !== "charging" && islandState !== "silent_ring" && islandState !== "screenshot_snipping" && islandState !== "screenshot_editor" && islandState !== "discord_call" && !expandedLayerVisible && !bluetoothExpandedLayerVisible && !controlCenterLayerVisible && !notificationCenterLayerVisible && !wallpaperPickerLayerVisible && !themePickerLayerVisible && !applicationLauncherLayerVisible && !clipboardLayerVisible && !settingsAppLayerVisible && !fileShelfLayerVisible && !polkitLayerVisible && !screenSharePickerLayerVisible && !focustimeLayerVisible && (capsuleMouseArea.sideSwipeInteractive ? swipeTransitionProgress >= 0 : (islandState === "lyrics" || ((islandState === "normal" || islandState === "power_menu" || islandState === "notification" || islandState === "screenshot_preview" || islandState === "reload") && swipeTransitionProgress >= 0)))
         readonly property bool expandedLayerVisible: !root.overviewVisible && islandState === "expanded"
         readonly property bool bluetoothExpandedLayerVisible: !root.overviewVisible && islandState === "bluetooth_expanded"
         readonly property bool notificationLayerVisible: !root.overviewVisible && (islandState === "notification" || root.notificationRetracting)
@@ -2289,6 +2299,7 @@ PanelWindow {
         readonly property bool powerMenuLayerVisible: !root.overviewVisible && (islandState === "power_menu" || root.powerMenuRetracting)
         readonly property bool notificationCenterLayerVisible: !root.overviewVisible && islandState === "notification_center"
         readonly property bool wallpaperPickerLayerVisible: !root.overviewVisible && islandState === "wallpaper_picker"
+        readonly property bool themePickerLayerVisible: !root.overviewVisible && islandState === "theme_picker"
         readonly property bool applicationLauncherLayerVisible: !root.overviewVisible && islandState === "application_launcher"
         readonly property bool clipboardLayerVisible: !root.overviewVisible && islandState === "clipboard"
         readonly property bool settingsAppLayerVisible: !root.overviewVisible && islandState === "settings_app"
@@ -3177,10 +3188,6 @@ PanelWindow {
                         root.requestPowerMenuClose();
                         return ;
                     }
-                    if (islandState === "wallpaper_picker" && !root.wallpaperPickerRetracting) {
-                        root.requestWallpaperPickerClose();
-                        return ;
-                    }
                 }
                 if (screenShareFifoPath !== "") {
                     Quickshell.execDetached(["bash", "-c", "echo 'cancel' > '" + screenShareFifoPath + "'"]);
@@ -3271,6 +3278,15 @@ PanelWindow {
             abortSideTransientMode();
             clearTransientCapsule();
             islandState = "wallpaper_picker";
+            mainCapsule.displayedWidth = mainCapsule.baseTargetWidth;
+            stopAutoHideTimer();
+        }
+
+        function showThemePicker() {
+            cancelSideSwipeSettle();
+            abortSideTransientMode();
+            clearTransientCapsule();
+            islandState = "theme_picker";
             mainCapsule.displayedWidth = mainCapsule.baseTargetWidth;
             stopAutoHideTimer();
         }
@@ -3452,7 +3468,7 @@ PanelWindow {
 
         z: 10
         anchors.fill: parent
-        focus: root.screenshotSnippingActive || screenshotEditorLayerVisible || controlCenterLayerVisible || wallpaperPickerLayerVisible || applicationLauncherLayerVisible || clipboardLayerVisible || settingsAppLayerVisible || fileShelfLayerVisible || polkitLayerVisible || expandedPlayerKeyboardFocusRequested || (root.monitorFocused && (root.overviewVisible || root.connectivityPromptActive))
+        focus: root.screenshotSnippingActive || screenshotEditorLayerVisible || controlCenterLayerVisible || wallpaperPickerLayerVisible || themePickerLayerVisible || applicationLauncherLayerVisible || clipboardLayerVisible || settingsAppLayerVisible || fileShelfLayerVisible || polkitLayerVisible || expandedPlayerKeyboardFocusRequested || (root.monitorFocused && (root.overviewVisible || root.connectivityPromptActive))
         onIslandPointerInsideChanged: {
             if (islandPointerInside) {
                 islandHadPointer = true;
@@ -3989,6 +4005,10 @@ PanelWindow {
 
             targetCapsule: topAnchorProxy
             musicPill: musicFloatingIsland
+            headphonesPill: headphonesFloatingIsland
+            callPill: callFloatingIsland
+            timerPill: timerBubble
+            fileShelfPill: fileShelfBubble
             rootWindow: root
             dynamicConfig: root.dynamicConfig
             accentColor: root.themeAccent
@@ -4002,7 +4022,6 @@ PanelWindow {
             id: headphonesFloatingIsland
 
             targetCapsule: topAnchorProxy
-            neighborPill: workspaceFloatingIsland
             rootWindow: root
             userConfig: root.userConfig
             islandTopMargin: root.effectiveIslandTopMargin
@@ -4052,8 +4071,8 @@ PanelWindow {
             accentColor: root.themeAccent
             textFontFamily: root.textFontFamily
             iconFontFamily: root.iconFontFamily
-            activeState: islandContainer.wallpaperPickerLayerVisible && !root.wallpaperPickerRetracting
-            customY: Math.round(root.effectiveIslandTopMargin + 48 + 260 + 10)
+            activeState: islandContainer.wallpaperPickerLayerVisible
+            customY: Math.round(root.effectiveIslandTopMargin + 268 + 10)
             z: 16
         }
 
@@ -4062,7 +4081,7 @@ PanelWindow {
 
             anchors.fill: parent
             z: 1
-            enabled: islandContainer.controlCenterLayerVisible || islandContainer.powerMenuLayerVisible || islandContainer.wallpaperPickerLayerVisible || islandContainer.applicationLauncherLayerVisible || islandContainer.clipboardLayerVisible || islandContainer.fileShelfLayerVisible || islandContainer.polkitLayerVisible || islandContainer.screenSharePickerLayerVisible || islandContainer.focustimeLayerVisible || islandContainer.expandedLayerVisible || islandContainer.bluetoothExpandedLayerVisible
+            enabled: islandContainer.controlCenterLayerVisible || islandContainer.powerMenuLayerVisible || islandContainer.wallpaperPickerLayerVisible || islandContainer.themePickerLayerVisible || islandContainer.applicationLauncherLayerVisible || islandContainer.clipboardLayerVisible || islandContainer.fileShelfLayerVisible || islandContainer.polkitLayerVisible || islandContainer.screenSharePickerLayerVisible || islandContainer.focustimeLayerVisible || islandContainer.expandedLayerVisible || islandContainer.bluetoothExpandedLayerVisible
             onClicked: {
                 if (islandContainer.islandState === "power_menu")
                     root.requestPowerMenuClose();
@@ -4134,6 +4153,9 @@ PanelWindow {
                 if (mainCapsule.isScreenshotPreviewActive)
                     return 290;
 
+                if (islandContainer.islandState === "split")
+                    return 210;
+
                 if (islandContainer.islandState === "reload")
                     return 340;
 
@@ -4173,11 +4195,16 @@ PanelWindow {
                     if (islandContainer.restingState === "custom")
                         return islandContainer.customCapsuleWidth;
                     return root.effectiveIslandWidth;
-                case "wallpaper_picker":
                 case "notification":
                 case "screenshot_preview":
                 case "reload":
                     return root.effectiveIslandWidth;
+                case "wallpaper_picker":
+                case "theme_picker":
+                    {
+                        const screenW = root.screen ? root.screen.width : 1920;
+                        return Math.min(screenW - 64, 1060);
+                    };
                 case "control_center":
                     return controlCenterLoader.item ? controlCenterLoader.item.controlCenterPreferredWidth : 380;
                 case "notification_center":
@@ -4185,7 +4212,7 @@ PanelWindow {
                 case "file_shelf":
                     return 1100;
                 case "application_launcher":
-                    return 820;
+                    return 280;
                 case "clipboard":
                     return 800;
                 case "focustime":
@@ -4219,7 +4246,7 @@ PanelWindow {
                 case "discord_call":
                     return islandContainer.discordCallOngoing ? 290 : 340;
                 default:
-                    return root.effectiveIslandWidth;
+                    return islandContainer.recordingActive ? (root.effectiveIslandWidth + 18) : root.effectiveIslandWidth;
                 }
             }
             readonly property real targetHeight: {
@@ -4228,11 +4255,13 @@ PanelWindow {
 
                 switch (islandContainer.islandState) {
                 case "power_menu":
-                case "wallpaper_picker":
                 case "notification":
                 case "screenshot_preview":
                 case "reload":
                     return root.effectiveIslandHeight;
+                case "wallpaper_picker":
+                case "theme_picker":
+                    return 268;
                 case "control_center":
                     if (controlCenterLoader.item && controlCenterLoader.item.anyConnectivitySubViewActive)
                         return (controlCenterLoader.item.activeDetailModule === "battery") ? 495 : 470;
@@ -4243,7 +4272,7 @@ PanelWindow {
                 case "file_shelf":
                     return 260;
                 case "application_launcher":
-                    return 428;
+                    return 58;
                 case "clipboard":
                     return 520;
                 case "focustime":
@@ -4274,6 +4303,8 @@ PanelWindow {
                     return 44;
                 case "silent_ring":
                     return 44;
+                case "split":
+                    return islandContainer.splitShowsProgress ? 54 : root.effectiveIslandHeight;
                 case "discord_call":
                     return 58;
                 default:
@@ -4286,11 +4317,13 @@ PanelWindow {
 
                 switch (islandContainer.islandState) {
                 case "power_menu":
-                case "wallpaper_picker":
                 case "notification":
                 case "screenshot_preview":
                 case "reload":
                     return root.effectiveIslandHeight / 2;
+                case "wallpaper_picker":
+                case "theme_picker":
+                    return 30;
                 case "control_center":
                     return 34;
                 case "notification_center":
@@ -4298,6 +4331,7 @@ PanelWindow {
                 case "file_shelf":
                     return 34;
                 case "application_launcher":
+                    return 29;
                 case "clipboard":
                     return 34;
                 case "focustime":
@@ -4321,6 +4355,8 @@ PanelWindow {
                 case "charging":
                 case "silent_ring":
                     return 22;
+                case "split":
+                    return islandContainer.splitShowsProgress ? 27 : root.effectiveIslandCornerRadius;
                 case "discord_call":
                     return 29;
                 default:
@@ -4340,7 +4376,7 @@ PanelWindow {
             }
 
             z: 5
-            color: root.overviewContentVisible ? root.overviewCapsuleColor : (notificationHistorySurface ? "#080808" : ((islandContainer.islandState === "focustime" || islandContainer.islandState === "settings_app") ? "#0c0e14" : Qt.rgba(0, 0, 0, root.effectiveIslandBackgroundOpacity / 100)))
+            color: root.overviewContentVisible ? root.overviewCapsuleColor : (notificationHistorySurface ? "#080808" : ((islandContainer.islandState === "focustime" || islandContainer.islandState === "settings_app") ? "#070709" : Qt.rgba(0, 0, 0, root.effectiveIslandBackgroundOpacity / 100)))
             y: (islandContainer.islandState === "settings_app" ? Math.round(((root.screen ? root.screen.height : 1080) - targetHeight) / 2) : root.effectiveIslandTopMargin - (1 - root.autoHideProgress) * (targetHeight + root.effectiveIslandTopMargin + 8))
             x: {
                 const totalW = (root.screen && root.screen.width > 0) ? root.screen.width : ((parent && parent.width > 100) ? parent.width : 1920);
@@ -4836,9 +4872,9 @@ PanelWindow {
                 id: osdLayerLoader
 
                 anchors.fill: parent
-                active: !root.overviewVisible && islandContainer.splitUsesExtendedLayout
+                active: !root.overviewVisible
                 asynchronous: false
-                visible: active
+                visible: islandContainer.splitUsesExtendedLayout || (item && item.opacity > 0.01)
                 z: 4
 
                 sourceComponent: Component {
@@ -4851,7 +4887,7 @@ PanelWindow {
                         heroFontFamily: root.heroFontFamily
                         transitionProgress: 0
                         slideDirection: "none"
-                        showCondition: true
+                        showCondition: islandContainer.splitUsesExtendedLayout
                     }
 
                 }
@@ -5186,32 +5222,6 @@ PanelWindow {
             }
 
             Loader {
-                id: applicationLauncherLoader
-
-                anchors.fill: parent
-                active: islandContainer.applicationLauncherLayerVisible
-                asynchronous: false
-                visible: islandContainer.applicationLauncherLayerVisible
-                onLoaded: root.focusApplicationLauncher()
-
-                sourceComponent: Component {
-                    ApplicationLauncherLayer {
-                        iconFontFamily: root.iconFontFamily
-                        textFontFamily: root.textFontFamily
-                        accentColor: root.themeAccent
-                        textColor: root.themeFg
-                        dimColor: root.themeDim
-                        surfaceColor: root.themeSurface
-                        bgColor: root.themeBg
-                        showCondition: islandContainer.applicationLauncherLayerVisible
-                        onCloseRequested: islandContainer.smartRestoreState()
-                    }
-
-                }
-
-            }
-
-            Loader {
                 id: clipboardLoader
 
                 anchors.top: parent.top
@@ -5304,6 +5314,70 @@ PanelWindow {
                         textFontFamily: root.textFontFamily
                         showCondition: islandContainer.fileShelfLayerVisible
                         dropPreviewOnly: !islandContainer.fileShelfOpenedManually
+                        onCloseRequested: islandContainer.smartRestoreState()
+                    }
+
+                }
+
+            }
+
+            Loader {
+                id: wallpaperPickerLoader
+
+                anchors.fill: parent
+                active: islandContainer.wallpaperPickerLayerVisible
+                asynchronous: false
+                visible: active
+                focus: true
+                onLoaded: root.focusWallpaperPicker()
+
+                sourceComponent: Component {
+                    WallpaperPickerLayer {
+                        dynamicConfig: root.dynamicConfig
+                        accentColor: root.themeAccent
+                        iconFontFamily: root.iconFontFamily
+                        textFontFamily: root.textFontFamily
+                        activeWallpaper: root.effectiveWallpaperPath
+                        showCondition: islandContainer.wallpaperPickerLayerVisible
+                        onWallpaperApplied: (filePath) => {
+                            return root.wallpaperPickerActiveWallpaper = filePath;
+                        }
+                        onWallpaperApplySucceeded: (filePath) => {
+                            return root.handleWallpaperApplySucceeded(filePath);
+                        }
+                        onOpenThemesRequested: islandContainer.showThemePicker()
+                        onCloseRequested: root.requestWallpaperPickerClose()
+                    }
+
+                }
+
+            }
+
+            Loader {
+                id: themePickerLoader
+
+                anchors.fill: parent
+                active: islandContainer.themePickerLayerVisible
+                asynchronous: false
+                visible: active
+                focus: true
+                onLoaded: root.focusThemePicker()
+
+                sourceComponent: Component {
+                    ThemePickerLayer {
+                        dynamicConfig: root.dynamicConfig
+                        accentColor: root.themeAccent
+                        iconFontFamily: root.iconFontFamily
+                        textFontFamily: root.textFontFamily
+                        activeWallpaper: root.effectiveWallpaperPath
+                        showCondition: islandContainer.themePickerLayerVisible
+                        onThemeApplied: (themeId, coverPath) => {
+                            if (coverPath !== "") {
+                                root.wallpaperPickerActiveWallpaper = coverPath;
+                                root.handleWallpaperApplySucceeded(coverPath);
+                            }
+                        }
+                        onOpenWallpapersRequested: islandContainer.showWallpaperPicker()
                         onCloseRequested: islandContainer.smartRestoreState()
                     }
 
@@ -5529,7 +5603,7 @@ PanelWindow {
             readonly property bool hasBattery: islandContainer.hasBattery && batteryCap > 0
             readonly property bool isLyricsActive: (islandContainer.islandState === "lyrics" || islandContainer.restingState === "lyrics" || root.lyricsActive || (islandContainer.swipeTransitionProgress > 0.05))
             readonly property bool isRetracting: root.powerMenuRetracting || root.wallpaperPickerRetracting || root.notificationRetracting || root.screenshotPreviewRetracting || root.reloadRetracting
-            readonly property bool isNeckDropdown: islandContainer.powerMenuLayerVisible || root.powerMenuRetracting || islandContainer.wallpaperPickerLayerVisible || root.wallpaperPickerRetracting || islandContainer.notificationLayerVisible || root.notificationRetracting || islandContainer.screenshotPreviewLayerVisible || root.screenshotPreviewRetracting || islandContainer.reloadLayerVisible || root.reloadRetracting || islandContainer.islandState === "power_menu" || islandContainer.islandState === "wallpaper_picker" || islandContainer.islandState === "notification" || islandContainer.islandState === "screenshot_preview" || islandContainer.islandState === "reload"
+            readonly property bool isNeckDropdown: islandContainer.powerMenuLayerVisible || root.powerMenuRetracting || islandContainer.notificationLayerVisible || root.notificationRetracting || islandContainer.screenshotPreviewLayerVisible || root.screenshotPreviewRetracting || islandContainer.reloadLayerVisible || root.reloadRetracting || islandContainer.islandState === "power_menu" || islandContainer.islandState === "notification" || islandContainer.islandState === "screenshot_preview" || islandContainer.islandState === "reload"
             readonly property bool isMorphingCard: (
                 islandContainer.controlCenterLayerVisible
                 || islandContainer.applicationLauncherLayerVisible
@@ -5558,7 +5632,7 @@ PanelWindow {
                 || mainCapsule.height > (root.effectiveIslandHeight + 2)
                 || mainCapsule.width > (islandContainer.customCapsuleWidth > 0 ? Math.max(260, islandContainer.customCapsuleWidth + 30) : 260)
             )
-            readonly property bool shouldBeActive: hasBattery && (batteryCap > 0 || islandContainer.isCharging) && !isLyricsActive && !root.overviewVisible && !root.screenshotCapturing && !root.screenshotSnippingActive && !(islandContainer && islandContainer.islandState === "screenshot_editor")
+            readonly property bool shouldBeActive: hasBattery && (batteryCap > 0 || islandContainer.isCharging) && !isLyricsActive && !root.overviewVisible && !root.screenshotCapturing && !root.screenshotSnippingActive && !(islandContainer && (islandContainer.islandState === "screenshot_editor" || islandContainer.islandState === "application_launcher" || islandContainer.islandState === "split"))
             // retractProgress: 0.0 = capsula intera a riposo; 1.0 = fondo completamente ritirato e aperto per colletti
             property real retractProgress: (!isMorphingCard && isNeckDropdown && !isRetracting) ? 1 : 0
             readonly property real batteryFraction: Math.max(0, Math.min(1, batteryCap / 100))
@@ -5920,34 +5994,34 @@ PanelWindow {
         }
 
         Loader {
-            id: wallpaperPickerLoader
+            id: applicationLauncherLoader
 
-            z: 4.5
+            z: 6
             x: Math.round(mainCapsule.x + mainCapsule.width / 2 - width / 2)
             y: root.effectiveIslandTopMargin
-            width: 1140
-            height: 330
-            active: islandContainer.wallpaperPickerLayerVisible || root.wallpaperPickerRetracting
+            width: 820
+            height: 440
+            active: islandContainer.applicationLauncherLayerVisible
             asynchronous: false
             visible: active
-            onLoaded: root.focusWallpaperPicker()
+            focus: true
+            onLoaded: root.focusApplicationLauncher()
 
             sourceComponent: Component {
-                WallpaperPickerLayer {
-                    neckTargetWidth: mainCapsule.displayedWidth
-                    dynamicConfig: root.dynamicConfig
+                ApplicationLauncherLayer {
+                    pillWidth: 280
+                    pillHeight: 58
+                    gridGap: 12
+                    panelBgColor: Qt.rgba(0, 0, 0, root.effectiveIslandBackgroundOpacity / 100)
                     accentColor: root.themeAccent
+                    textColor: root.themeFg
+                    dimColor: root.themeDim
+                    surfaceColor: root.themeSurface
+                    bgColor: root.themeBg
                     iconFontFamily: root.iconFontFamily
                     textFontFamily: root.textFontFamily
-                    activeWallpaper: root.effectiveWallpaperPath
-                    showCondition: islandContainer.wallpaperPickerLayerVisible && !root.wallpaperPickerRetracting
-                    onWallpaperApplied: (filePath) => {
-                        return root.wallpaperPickerActiveWallpaper = filePath;
-                    }
-                    onWallpaperApplySucceeded: (filePath) => {
-                        return root.handleWallpaperApplySucceeded(filePath);
-                    }
-                    onCloseRequested: root.requestWallpaperPickerClose()
+                    showCondition: islandContainer.applicationLauncherLayerVisible
+                    onCloseRequested: islandContainer.smartRestoreState()
                 }
 
             }
@@ -5961,7 +6035,7 @@ PanelWindow {
 
             width: bubbleSize
             height: bubbleSize
-            x: mainCapsule.x - width - 8
+            x: (musicFloatingIsland && musicFloatingIsland.visible && !musicFloatingIsland.isExpanded && musicFloatingIsland.opacity > 0.05 && musicFloatingIsland.x > 0) ? (musicFloatingIsland.x - width - 7) : (mainCapsule.x - width - 7)
             y: mainCapsule.y + mainCapsule.height / 2 - height / 2
             z: 6
             visible: islandContainer.fileShelfBubbleWanted && !root.isScreenshotModeActive
@@ -6040,7 +6114,14 @@ PanelWindow {
             property real reveal: islandContainer.timerBubbleWanted ? 1 : 0
             readonly property int bubbleSize: 34
             readonly property real hiddenX: mainCapsule.x + mainCapsule.width - width * 0.62
-            readonly property real shownX: mainCapsule.x + mainCapsule.width + 8
+            readonly property real shownX: {
+                let rightEdge = mainCapsule.x + mainCapsule.width;
+                if (headphonesFloatingIsland && headphonesFloatingIsland.visible && !headphonesFloatingIsland.isExpanded && headphonesFloatingIsland.opacity > 0.05 && headphonesFloatingIsland.width > 0)
+                    rightEdge = Math.max(rightEdge, headphonesFloatingIsland.x + headphonesFloatingIsland.width);
+                if (callFloatingIsland && callFloatingIsland.visible && !callFloatingIsland.isExpanded && callFloatingIsland.opacity > 0.05 && callFloatingIsland.width > 0)
+                    rightEdge = Math.max(rightEdge, callFloatingIsland.x + callFloatingIsland.width);
+                return rightEdge + 7;
+            }
             readonly property real centerY: mainCapsule.y + mainCapsule.height / 2 - height / 2
 
             width: bubbleSize
@@ -6305,12 +6386,10 @@ PanelWindow {
         Behavior on osdProgress {
             enabled: islandContainer.osdProgressAnimationEnabled
 
-            SmoothedAnimation {
-                velocity: 1.2
-                duration: 180
-                easing.type: Easing.InOutQuad
+            NumberAnimation {
+                duration: 75
+                easing.type: Easing.OutCubic
             }
-
         }
 
         Behavior on swipeTransitionProgress {
@@ -6421,10 +6500,10 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            x: Math.floor(wallpaperPickerLoader.x)
-            y: Math.floor(wallpaperPickerLoader.y)
-            width: (wallpaperPickerLoader.visible && wallpaperPickerLoader.width > 0) ? Math.ceil(wallpaperPickerLoader.width) : 0
-            height: (wallpaperPickerLoader.visible && wallpaperPickerLoader.height > 0) ? Math.ceil(wallpaperPickerLoader.height) : 0
+            x: Math.floor(applicationLauncherLoader.x)
+            y: Math.floor(applicationLauncherLoader.y)
+            width: (applicationLauncherLoader.visible && applicationLauncherLoader.width > 0) ? Math.ceil(applicationLauncherLoader.width) : 0
+            height: (applicationLauncherLoader.visible && applicationLauncherLoader.height > 0) ? Math.ceil(applicationLauncherLoader.height) : 0
         }
 
         Region {

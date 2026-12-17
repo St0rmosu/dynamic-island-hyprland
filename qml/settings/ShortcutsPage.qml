@@ -22,14 +22,27 @@ FocusScope {
         { id: "power", title: "Power Menu (Wlogout)", desc: "Menu rapido per Blocca, Esci, Sospendi, Riavvia, Spegni", icon: "\uf011", keys: ["SUPER", "P"], action: "power" },
         { id: "notifications", title: "Notification Center", desc: "Pannello con cronologia notifiche e cancellazione", icon: "\uf0f3", keys: ["SUPER", "N"], action: "notifications" },
         { id: "wallpaper", title: "Wallpaper Switcher", desc: "Selettore a schede per cambiare sfondo con animazione", icon: "\uf03e", keys: ["SUPER", "ALT", "Spazio"], action: "master-or-wallpaper" },
+        { id: "theme_picker", title: "Theme Switcher", desc: "Selettore temi con collezioni di sfondi abbinate", icon: "\uf53f", keys: ["SUPER", "T"], action: "themes" },
         { id: "apps", title: "Application Launcher", desc: "Ricerca rapida e avvio delle applicazioni installate", icon: "\uf135", keys: ["ALT", "Spazio"], action: "apps" },
         { id: "files", title: "File Shelf", desc: "Cassetto rapido per trascinare e incollare file al volo", icon: "\uf07b", keys: ["SUPER", "O"], action: "files" },
         { id: "clipboard", title: "Clipboard History", desc: "Cronologia degli appunti con testi, codici e immagini", icon: "\uf0ea", keys: ["SUPER", "C"], action: "clipboard" }
     ]
 
     readonly property var currentShortcuts: {
-        if (root.config && Array.isArray(root.config.customShortcuts) && root.config.customShortcuts.length > 0)
-            return root.config.customShortcuts;
+        if (root.config && Array.isArray(root.config.customShortcuts) && root.config.customShortcuts.length > 0) {
+            const saved = root.config.customShortcuts;
+            const byId = ({});
+            for (let i = 0; i < saved.length; i++) {
+                if (saved[i] && saved[i].id)
+                    byId[saved[i].id] = saved[i];
+            }
+            const merged = [];
+            for (let j = 0; j < defaultShortcuts.length; j++) {
+                const def = defaultShortcuts[j];
+                merged.push(byId[def.id] ? byId[def.id] : def);
+            }
+            return merged;
+        }
         return defaultShortcuts;
     }
 

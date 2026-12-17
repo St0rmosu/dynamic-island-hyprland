@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import IslandBackend
 
 Item {
@@ -41,8 +42,8 @@ Item {
         enabled: slideDirection === "none"
 
         NumberAnimation {
-            duration: showCondition ? 280 : 200
-            easing.type: Easing.InOutQuad
+            duration: showCondition ? 90 : 120
+            easing.type: Easing.OutCubic
         }
     }
 
@@ -52,79 +53,54 @@ Item {
         height: parent.height
         visible: showProgress
 
-        Row {
+        // Left: Crisp white MacBook Pro OLED OSD icon
+        Text {
+            id: osdIcon
+
             anchors.left: parent.left
-            anchors.leftMargin: 18
+            anchors.leftMargin: 20
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
-
-            Text {
-                text: iconText
-                color: "white"
-                font.pixelSize: userConfig.iconFontSize
-                font.family: iconFontFamily
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            Text {
-                text: Math.round(progress * 100) + "%"
-                color: "white"
-                font.pixelSize: userConfig.titleFontSize
-                font.family: heroFontFamily
-                font.weight: Font.Bold
-                font.letterSpacing: -0.35
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            text: iconText
+            color: "#ffffff"
+            font.pixelSize: 18
+            font.family: iconFontFamily
         }
 
-        Item {
-            width: 30
-            height: 30
+        // Right: 10-segment MacBook Pro OLED progress bar (10% per segment)
+        RowLayout {
+            id: segmentsTrack
+
+            readonly property int segmentCount: 10
+            readonly property real clampedVal: Math.max(0, Math.min(1, root.progress))
+            readonly property real exactFilled: clampedVal * segmentCount
+
+            anchors.left: osdIcon.right
+            anchors.leftMargin: 16
             anchors.right: parent.right
-            anchors.rightMargin: 16
+            anchors.rightMargin: 20
             anchors.verticalCenter: parent.verticalCenter
+            height: 7
+            spacing: 4
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: 16
-                height: 16
-                radius: 8
-                color: "#111111"
-                border.color: "#1f1f1f"
-                border.width: 1
-            }
+            Repeater {
+                model: segmentsTrack.segmentCount
 
-            Canvas {
-                anchors.fill: parent
-                antialiasing: true
-                property real progressValue: Math.max(0, Math.min(1, progress))
+                delegate: Rectangle {
+                    required property int index
 
-                onProgressValueChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
+                    readonly property real fillFraction: Math.max(0, Math.min(1, segmentsTrack.exactFilled - index))
 
-                onPaint: {
-                    var ctx = getContext("2d");
-                    var size = Math.min(width, height);
-                    var lineWidth = 3.5;
-                    var center = size / 2;
-                    var radius = (size - lineWidth) / 2 - 0.5;
-                    var startAngle = -Math.PI / 2;
-                    var endAngle = startAngle + (Math.PI * 2 * progressValue);
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 7
+                    radius: 2
+                    color: Qt.rgba(1, 1, 1, 0.20)
 
-                    ctx.clearRect(0, 0, width, height);
-                    ctx.lineCap = "round";
-                    ctx.lineWidth = lineWidth;
-
-                    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-                    ctx.beginPath();
-                    ctx.arc(center, center, radius, 0, Math.PI * 2, false);
-                    ctx.stroke();
-
-                    ctx.strokeStyle = "#ffffff";
-                    ctx.beginPath();
-                    ctx.arc(center, center, radius, startAngle, endAngle, false);
-                    ctx.stroke();
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: "#ffffff"
+                        opacity: parent.fillFraction
+                    }
                 }
             }
         }

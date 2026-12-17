@@ -33,12 +33,12 @@ FocusScope {
         root.closeRequested();
     }
 
-    // Theme & Styling
+    // Theme & Styling (OLED Dark cohesive with Dynamic Island)
     property color accentColor: "#0a84ff"
-    property color bgDark: "#0c0e14"
-    property color bgSidebar: "#080a0f"
+    property color bgDark: "#070709"
+    property color bgSidebar: "#040406"
     property color borderSubtle: Qt.rgba(255, 255, 255, 0.08)
-    property real cornerRadius: 20
+    property real cornerRadius: 24
     property bool isEmbeddedInWindow: false
 
     property string searchQuery: ""
@@ -239,12 +239,12 @@ FocusScope {
                     anchors.rightMargin: 12
                     spacing: 12
 
-                    // ── Pillola di Ricerca Impostazioni (Stile Video 1:37) ──
+                    // ── Pillola di Ricerca Impostazioni (coerente con i picker dell'isola) ──
                     Rectangle {
                         width: parent.width
                         height: 36
-                        radius: 10
-                        color: searchTextInput.activeFocus ? Qt.rgba(255, 255, 255, 0.08) : Qt.rgba(255, 255, 255, 0.05)
+                        radius: 18
+                        color: searchTextInput.activeFocus ? Qt.rgba(255, 255, 255, 0.08) : Qt.rgba(255, 255, 255, 0.045)
                         border.width: 1
                         border.color: searchTextInput.activeFocus ? root.effectiveAccent : Qt.rgba(255, 255, 255, 0.08)
 
@@ -568,6 +568,17 @@ FocusScope {
                                     }
                                 }
                             }
+
+                            // Titolo sezione compatto inline nella top bar
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                leftPadding: 8
+                                text: root.navigationPages[root.selectedCategoryIndex].title
+                                color: "#f5f5f7"
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                                font.family: root.textFontFamily
+                            }
                         }
 
                         // Controlli Header a destra (Lingua + Chiudi Finestra)
@@ -670,59 +681,7 @@ FocusScope {
                                 }
                             }
                         }
-                    }
-
-                    // ── HERO HEADER CENTRALE (Fedele al minuto 1:37 del video) ──
-                    Rectangle {
-                        id: heroHeaderBox
-                        width: parent.width
-                        height: 120
-                        color: "transparent"
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 8
-
-                            // Badge Circolare con Colore d'Accento Dinamico
-                            Rectangle {
-                                width: 52
-                                height: 52
-                                radius: 26
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                color: Qt.rgba(root.effectiveAccent.r, root.effectiveAccent.g, root.effectiveAccent.b, 0.16)
-                                border.width: 1
-                                border.color: Qt.rgba(root.effectiveAccent.r, root.effectiveAccent.g, root.effectiveAccent.b, 0.35)
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: root.navigationPages[root.selectedCategoryIndex].icon
-                                    font.family: root.iconFontFamily
-                                    font.pixelSize: 22
-                                    color: root.effectiveAccent
-                                }
-                            }
-
-                            // Titolo Sezione Grande
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: root.navigationPages[root.selectedCategoryIndex].title
-                                color: "#ffffff"
-                                font.pixelSize: 18
-                                font.weight: Font.Bold
-                                font.family: root.textFontFamily
-                            }
-
-                            // Sottotitolo Descrittivo
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: root.navigationPages[root.selectedCategoryIndex].subtitle
-                                color: "#8a94a6"
-                                font.pixelSize: 11
-                                font.family: root.textFontFamily
-                            }
-                        }
-
-                        // Linea divisoria sottile inferiore
+                        // Linea divisoria sottile sotto la top bar
                         Rectangle {
                             anchors.bottom: parent.bottom
                             width: parent.width
@@ -735,7 +694,7 @@ FocusScope {
                     StackLayout {
                         id: pagesStack
                         width: parent.width
-                        height: parent.height - 48 - 120
+                        height: parent.height - 48
                         currentIndex: root.selectedCategoryIndex
 
                         // Pagina 0: Isola & Geometria

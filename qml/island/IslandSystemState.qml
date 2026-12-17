@@ -1,6 +1,7 @@
 import QtQuick
 import IslandBackend
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 
 Item {
     id: root
@@ -442,10 +443,93 @@ Item {
         }
     }
 
+    readonly property var pwSink: Pipewire.defaultAudioSink
+    readonly property var pwAudio: pwSink ? pwSink.audio : null
+    readonly property bool pwAudioReady: Boolean(pwSink && pwSink.ready && pwAudio)
+
+    PwObjectTracker {
+        objects: root.pwSink ? [root.pwSink] : []
+    }
+
+    Connections {
+        target: root.pwSink
+
+        function onReadyChanged() {
+            if (root.pwAudioReady) {
+                const v = root.clamp01(Number(root.pwAudio.volume));
+                const m = Boolean(root.pwAudio.muted);
+                root._volInitialized = true;
+                root._muteInitialized = true;
+                root._lastVolType = m ? "MUTE" : "VOL";
+                root._lastVolVal = v;
+                root._pendingVolType = root._lastVolType;
+                root._pendingVolVal = v;
+                root.currentVolume = v;
+                root.isMuted = m;
+            }
+        }
+    }
+
+    Connections {
+        target: root.pwAudio
+
+        function onVolumeChanged() {
+            if (!root.pwAudioReady)
+                return;
+            const rawVol = Number(root.pwAudio.volume);
+            if (isNaN(rawVol))
+                return;
+            const v = root.clamp01(rawVol);
+            const m = Boolean(root.pwAudio.muted);
+            if (!root._volInitialized) {
+                root._volInitialized = true;
+                root._muteInitialized = true;
+                root._lastVolType = m ? "MUTE" : "VOL";
+                root._lastVolVal = v;
+                root.currentVolume = v;
+                root.isMuted = m;
+                return;
+            }
+            if (Math.abs(root._lastVolVal - v) <= 0.002 && root._lastVolType === (m ? "MUTE" : "VOL"))
+                return;
+            root._lastVolType = m ? "MUTE" : "VOL";
+            root._lastVolVal = v;
+            root.currentVolume = v;
+            root.isMuted = m;
+            if (root._bluetoothVolumeSuppressed)
+                return;
+            root.transientRequested(m ? root.statusIcon("mute") : root.statusIcon("volume"), v, "");
+        }
+
+        function onMutedChanged() {
+            if (!root.pwAudioReady)
+                return;
+            const m = Boolean(root.pwAudio.muted);
+            const v = root.clamp01(Number(root.pwAudio.volume));
+            if (!root._muteInitialized) {
+                root._muteInitialized = true;
+                root.isMuted = m;
+                return;
+            }
+            if (root.isMuted === m)
+                return;
+            root.isMuted = m;
+            root._lastVolType = m ? "MUTE" : "VOL";
+            root._lastVolVal = v;
+            if (root._bluetoothVolumeSuppressed)
+                return;
+            root.muteAlertRequested(m);
+        }
+    }
+
     Connections {
         target: SysBackend
 
         function onVolumeChanged(volPercentage, isMuted) {
+            // Native PipeWire handles volume instantaneously (<1ms); only use SysBackend as fallback
+            if (root.pwAudioReady)
+                return;
+
             const nextVolType = isMuted ? "MUTE" : "VOL";
             const nextVolValue = root.clamp01(volPercentage / 100.0);
 
@@ -525,7 +609,7 @@ Item {
             }
             root._pendingBrightnessValue = value;
             root.currentBrightness = value;
-            brightnessDebounce.restart();
+            root.transientRequested(root.brightnessStatusIcon(value), value, "");
         }
 
         function onBluetoothChanged(isConnected) {

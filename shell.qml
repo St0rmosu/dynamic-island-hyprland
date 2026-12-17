@@ -80,20 +80,24 @@ Scope {
         });
     }
 
-    Loader {
+    property bool settingsAppOpen: false
+
+    LazyLoader {
         id: settingsAppWindowLoader
-        active: false
-        sourceComponent: Component {
-            SettingsAppWindow {
-                dynamicConfig: shellRoot.dynamicConfig
+        active: shellRoot.settingsAppOpen
+        component: SettingsAppWindow {
+            dynamicConfig: shellRoot.dynamicConfig
+            visible: true
+            onVisibleChanged: {
+                if (!visible)
+                    shellRoot.settingsAppOpen = false;
             }
         }
     }
     readonly property var settingsAppWindow: settingsAppWindowLoader.item
 
     function openSettingsAppWindow() {
-        if (!settingsAppWindowLoader.active)
-            settingsAppWindowLoader.active = true;
+        shellRoot.settingsAppOpen = true;
         const win = settingsAppWindowLoader.item;
         if (win) {
             win.visible = true;
@@ -103,19 +107,10 @@ Scope {
     }
 
     function toggleSettingsAppWindow() {
-        if (!settingsAppWindowLoader.active) {
-            settingsAppWindowLoader.active = true;
-            const win = settingsAppWindowLoader.item;
-            if (win) {
-                win.visible = true;
-                if (win.minimized)
-                    win.minimized = false;
-            }
-            return;
-        }
+        shellRoot.settingsAppOpen = !shellRoot.settingsAppOpen;
         const win = settingsAppWindowLoader.item;
         if (win) {
-            win.visible = !win.visible;
+            win.visible = shellRoot.settingsAppOpen;
             if (win.visible && win.minimized)
                 win.minimized = false;
         }
@@ -844,6 +839,12 @@ Scope {
         function toggleWallpaperPicker() {
             shellRoot.forFocusedWindow((window) => {
                 return window.toggleWallpaperPickerWindow();
+            });
+        }
+
+        function toggleThemePicker() {
+            shellRoot.forFocusedWindow((window) => {
+                return window.toggleThemePickerWindow();
             });
         }
 

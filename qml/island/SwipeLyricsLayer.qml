@@ -52,12 +52,13 @@ Item {
     readonly property real timeExitDistance: Math.max(0, timeHiddenRightX - centeredX)
     readonly property real dragDistance: Math.max(lyricEntryDistance, timeExitDistance)
     readonly property real lyricX: centeredX - (1 - clampedProgress) * dragDistance
-    readonly property real timeX: centeredX + clampedProgress * dragDistance
+    readonly property real recordingGroupShift: (root.recordingActive && root.showSecondaryText && root.timeText !== "") ? (((timeRecordingIndicator ? timeRecordingIndicator.implicitWidth : 10) + recordingDotSpacing) / 2) : 0
+    readonly property real timeX: centeredX + recordingGroupShift + clampedProgress * dragDistance
     readonly property real lyricBaselineY: lyricBaselineGuide.y + lyricBaselineGuide.baselineOffset
     readonly property real timeBaselineY: timeBaselineGuide.y + timeBaselineGuide.baselineOffset
     readonly property real visibleTimeWidth: Math.min(textWidth, Math.max(0, timeMetrics.advanceWidth))
     readonly property real centeredClockLeftX: timeX + (textWidth - visibleTimeWidth) / 2
-    readonly property real timeRecordingDotX: Math.max(12, centeredClockLeftX - recordingDotSpacing - (timeRecordingIndicator ? timeRecordingIndicator.implicitWidth : 27))
+    readonly property real timeRecordingDotX: Math.max(10, centeredClockLeftX - recordingDotSpacing - (timeRecordingIndicator ? timeRecordingIndicator.implicitWidth : 10))
     readonly property real lyricPadding: horizontalPadding * 2 + cavaBars.implicitWidth + visualSpacing
     readonly property real preferredWidth: Math.max(minimumWidth, Math.min(maximumWidth, Math.ceil(lyricMetrics.advanceWidth) + lyricPadding))
 
